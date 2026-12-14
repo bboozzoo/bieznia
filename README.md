@@ -9,6 +9,7 @@ Hardware on hand: ESP32-C3 mini, optocouplers, Saleae-compatible logic analyzer,
 - [PLAN.md](PLAN.md) - goal, investigation steps, firmware and BLE notes, future goals.
 - [RESEARCH.md](RESEARCH.md) - findings on BLE profiles, Garmin, Zwift and other treadmills, with sources.
 - [PRIOR-ART.md](PRIOR-ART.md) - projects that broadcast RSC: what they put on the wire, the speed sensors they used, what to reuse.
+- [ACCELEROMETER.md](ACCELEROMETER.md) - accelerometer options for cadence: chips, the deck signal, and wiring across the 1.5 m to the deck.
 - [JOGGER.pdf](JOGGER.pdf) - treadmill user manual (parts list, exploded views, computer manual).
 
 Add a line here for every new document or folder.
