@@ -19,6 +19,7 @@ The stock console already shows speed, so a speed sensor exists. Preferred plan:
 - The manual does not describe the motor control wiring. The parts list has a control board (part 34), motor (36) and a lower cable (61), no speed sensor entry.
 - The error table confirms the layout: a separate speed sensor with its own plug (E03: no signal from the speed sensor for 15 s), and a comm link between the console and the controller (E04, E13: wires between console and controller). E13 also says the console "does not receive a signal from the drive".
 - Specs: 1-16 km/h, no incline, speed buttons on the console and both handrails.
+- The drawings (packaging, folding, belt lubrication) show no sensor or wiring. The English troubleshooting adds a separate "motor cable", so expect at least three cable groups: motor, speed sensor, console-to-controller.
 - The Polish section mentions Bluetooth with the FitShow app. FitShow is a proprietary protocol, not FTMS, and this unit has no Bluetooth, so it is not useful. Still worth a glance at the console PCB for an unpopulated BT module.
 
 ### 1. Safety
