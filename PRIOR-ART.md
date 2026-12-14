@@ -17,6 +17,7 @@ These do what we want: a sensor on the treadmill, speed over RSC.
 - [ESP32-Treadmill-IDF-PlatformIO](https://github.com/arieger2/ESP32-Treadmill-IDF-PlatformIO): ESP32-S3, ESP-IDF NimBLE, MIT (stated in the README). Belt and motor sensors counted in hardware (PCNT, MCPWM capture) and filtered (Kalman), then FTMS and RSC together. Has a simulation mode. Read from the README only, which is in German.
 - [csafe-to-ble-esp32-bridge](https://github.com/diegoosorno/csafe-to-ble-esp32-bridge): ESP32, NimBLE-Arduino, no licence. Reads a Life Fitness treadmill over its CSAFE port and sends FTMS and RSC together; the RSC encoder has unit tests. Spanish README.
 - [ESP32-C6-pedometer-](https://github.com/M0nteCarl0/ESP32-C6-pedometer-): step counter firmware with RSC (`0x2A53`, `0x2A54`). No licence.
+- [STRIDEBRIDGE](https://www.reddit.com/r/esp32/comments/1t071ak/my_esp32_treadmill_smart_sensor_project): ESP32 that takes speed from an optical sensor on an encoder wheel and cadence from an MPU6050 on the running deck, and sends FTMS and RSC. A Reddit post only: no repository or accuracy report was found.
 - [pielliptical](https://github.com/smulrine/pielliptical): Raspberry Pi Zero W, Python on BlueZ, accelerometer on an elliptical, RSC to Zwift. GPL-2.0, 2019.
 
 ## 2. Treadmill data to RSC bridges
@@ -26,6 +27,7 @@ These take speed from a treadmill that already reports it. That is not our speed
 - [TreadLink](https://github.com/nathanmarlor/treadlink): MIT, ESP32-S3, ESP-IDF NimBLE. `components/ble_rsc_server/ble_rsc_server.c` is 331 lines: Device Information, RSC Measurement, Feature `0x0006`, Sensor Location (top of shoe), appearance `0x0441`, bonding on, total distance in decimetres. Cadence is estimated from speed, 1.4 × km/h + 120 by default. Has a simulated-data mode.
 - [RunBridge](https://github.com/RunBridge/RunBridge): closed firmware; the repository holds documentation only. The author tested it with a Garmin Fenix 7 Pro and an Epix 2.
 - [thomas-god/treadmill](https://github.com/thomas-god/treadmill): Rust on an nRF52840, MIT. FTMS client and RSC server with a fixed cadence placeholder. RSC table: Measurement, Feature, appearance `0x0440`. Tested with a Garmin Instinct Solar 2 and a Coros APEX Pro 2. Includes desktop emulators for RSC and FTMS (section 5).
+- [tread-pod](https://github.com/damszew/tread-pod): Rust on an ESP32-S3 (XIAO), MIT. FTMS client and RSC server; derives speed from distance on treadmills that report only distance, and leaves the treadmill alone when no watch is listening. The README reports correct pace and distance on a Garmin watch with one treadmill.
 - [TreadPod](https://github.com/mikhalov/TreadPod): MIT. ESP32 (Arduino, NimBLE-Arduino) or a Windows app; reads a KingSmith treadmill and sends RSC to a COROS PACE 4. RSC table: Measurement with the running flag, Feature `0x0000`. Its notes on how that watch treats cadence are in section 5.
 - [walkingpad-ble-footpod](https://github.com/LucasFrendorf/walkingpad-ble-footpod): Python on BlueZ, Linux, GPL-3.0. KingSmith treadmill to RSC; the author tested it on a Garmin Vivoactive 5.
 - [NordicFTMS](https://github.com/mikepugh/NordicFTMS): Android app for NordicTrack consoles, GPL-3.0. Sends FTMS and RSC with total distance and a working SC Control Point; cadence 0. Its [RSC notes](https://github.com/mikepugh/NordicFTMS/blob/main/docs/running-speed-and-cadence.md) include a validation checklist. A Garmin epix Gen 2 did not discover it.
@@ -115,8 +117,47 @@ No other project in the list used a hall sensor.
 - lefty01/ESP32_TTGO_FTMS: the same reed switch mounted next to the stock reed contact, with an external pull-up. On a treadmill with an MC2100ELS-18w motor controller it also reads the controller's 5 V tach wire through a 5 V to 3.3 V level shifter.
 - OpenTread taps the stock reed sensor (section 5).
 
+### Quirks the projects ran into
+
+Reed and hall switches:
+
+- Bounce. FootpodMimic reports that its reed switch needed debouncing. The "Add Bluetooth to Treadmill" sketch ignores edges for a while after each hit. OpenTread accepts a closure only after the line has been open for 5 ms and refuses a second pulse within 20 ms of the last one (`src/core/config.h`).
+- Low-speed resolution. One magnet gives one pulse per roller revolution. lefty01's oscilloscope table shows 900 ms between pulses at 1 km/h and 1840 ms at 0.5 km/h, against 40.8 ms at 22 km/h. Near walking speed the speed reading can change only about once a second. ESP32-Treadmill-IDF-PlatformIO also counts at the motor, where the pulse rate is higher.
+- Placement. Antanaitis had to move the A3144 around before it gave stable readings, and found it skipped pulses sometimes; a reader's copy gave no reading at all. DudaLuk's build ([lukasz_esp32](https://github.com/DudaLuk/lukasz_esp32), FTMS) mounts the same sensor 2 mm to 5 mm from the magnet and runs it from 3.3 V, below its 4.5 V minimum, with a 10 kΩ pull-up and 100 nF to ground on the output.
+- Polarity. The A3144 switches when the south pole faces its marked side; a magnet turned the other way does nothing (datasheet).
+- A tap can disturb the console. OpenTread: with ground and signal swapped the ESP32 still counts pulses, but the stock console stops seeing the belt; the console's 3.3 V must not be wired to the ESP32; without the console the line has no pull-up, so a 10 kΩ resistor to 3.3 V is needed.
+- The console's speed can be wrong. OpenTread's stock console shows about 14 % more distance than the belt travels, so it counts pulses against a measured distance per pulse instead of trusting the console. In the Runn review, DC Rainmaker's treadmill wobbled by a few km/h at higher speeds.
+- Pin choice. lefty01 moved its reed input from GPIO36 to GPIO26 after interrupt trouble ([ESP-IDF issue 4585](https://github.com/espressif/esp-idf/issues/4585)).
+
+Optical sensors:
+
+- Supply voltage. OpenRUNN powers the TCRT5000 module from 3.3 V because at 5 V its output is too high for the ESP32-C3 input.
+- Threshold. The trimmer decides what counts as a reflection. OpenRUNN sets it until the output changes once per marker; ESP32-treadmill-speed until the LED is off over the belt and on over the tape.
+- Chatter. ESP32-treadmill-speed found that the comparator chatters at each edge of the tape. It ignores any edge within 80 % of the shortest possible lap, and never less than 50 ms.
+- Height above the belt. esp-treadmill-sensor: too close saturates the detector and passages get missed, too far and nothing triggers, and the trimmer cannot fix a wrong height. It mounts 1 cm to 2 cm above the belt; ESP32-treadmill-speed uses 2 mm to 10 mm.
+- Module orientation. esp-treadmill-sensor had to desolder the sensor from its board and solder it on the other side.
+- Marks come off. The reflective stickers of DC Rainmaker's Runn flew off a textured belt within a few belt turns. Correction fluid worked, and esp-treadmill-sensor suggests a chalk pen.
+- Interference. A [Raspberry Pi treadmill conversion](https://membarrier.wordpress.com/2023/01/25/raspberry-pi-powered-treadmill) found its infrared belt speedometer fine for testing and unreliable once someone ran on the machine, which it puts down to electrical interference. One report, cause unconfirmed.
+- Position on the deck. NPE's FAQ [says](https://support.npe.fit/hc/en-us/articles/360037484811-Runn-FAQs) speed spikes are a reason to move the Runn 10 cm to 15 cm away from the end of the treadmill.
+
+When to report a stop differs: OpenRUNN after 1.5 times the last gap (750 ms to 5 s), OpenTread after 2.5 s, ESP32-treadmill-speed after 3 s, esp-treadmill-sensor after 5 s.
+
+### Accelerometer for cadence
+
+No project in this list reports working cadence from an accelerometer on a treadmill and has a repository behind it.
+
+- STRIDEBRIDGE (section 1) measures cadence with an MPU6050 "attached directly to the running deck". The post gives no accuracy figures.
+- NPE Runn (commercial) measures cadence from the vibration of footsteps through the deck, with accelerometers ([NPE FAQ](https://support.npe.fit/hc/en-us/articles/360037484811-Runn-FAQs), [DC Rainmaker](https://www.dcrainmaker.com/2020/01/treadmill-sensor-everything.html)). NPE's caveats: a heavily cushioned deck softens the vibration, so cadence can be missing or low, and moving the sensor helps; for walking, cadence "may not be reliable" because treadmill stiffness varies.
+- [pielliptical](https://github.com/smulrine/pielliptical) reads an ADXL345 on an elliptical footrest. It treats each change of direction of the x-axis as a step, computes cadence as 60 000 divided by the time between steps, and reports a stop after 20 quiet reads or 2 s. Its speed is a guess from cadence and peak acceleration.
+- mobilars/RSC uses a sound sensor instead: footsteps trigger it, edges closer than 200 ms are ignored, and cadence goes to 0 after 2 s without a step. The author says it is not properly tested.
+- Planned, not built: esp-treadmill-sensor (accelerometer for foot-strike cadence on its backlog), eborchardt/BluetoothTreadmill (piezo sensor or microphone in its TODO), "Add Bluetooth to Treadmill" (accurate cadence as a future objective).
+- From the treadmill's own step counter: TreadPod and walkingpad-ble-footpod. TreadPod's treadmill sometimes stalls its counter (section 5).
+- Worn on the foot instead of mounted on the treadmill: a [2026 paper](https://e-journal.politanisamarinda.ac.id/index.php/tepian/article/download/3977/1206/17249) on an ESP32 and LSM6DS3 foot pod with RSC output, whose Bluetooth part was tested with dummy data only; [wearable-my-foot](https://github.com/fuzzylabs/wearable-my-foot), an Arduino IMU pod that tries cadence by peak detection, FFT and autocorrelation, none of which matched Stryd or Garmin in its table.
+- The MPU6050 in lefty01's project measures incline, not cadence.
+
 ### What this says for us
 
 - The treadmill's own magnet is the route with the most working reports: a reed or hall switch beside it, or a tap on the stock sensor. FootpodMimic dropped its optical sensor for it.
 - The TCRT5000 route needs no magnet, and with two sensors no belt length, but none of the three optical builds reports a test with real belt data and a watch. ESP32-treadmill-speed states that its belt sensor is untested.
 - Another Zipro treadmill, the Tekno, lists a speed sensor (part 60, "Sensor 400") and a magnetic ring (part 61) in its [manual](http://www.zipro.pl/cms/manuals/TEKNO.pdf). The Jogger manual lists neither. If the Jogger shares the design, its sensor reads a magnetic ring on a roller.
+- For cadence from foot strikes, the only prior art is one DIY post with an MPU6050 on the deck and the commercial Runn. Zipro lists shock absorbers in the Jogger's cushioning ([product page](https://www.zipro.pl/produkty/bieznie/jogger)), and a cushioned deck is where the Runn's cadence reading gets weak.

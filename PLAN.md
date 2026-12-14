@@ -28,6 +28,7 @@ The stock console already shows speed, so a speed sensor exists. Preferred plan:
 - OpenTread taps the stock reed line directly, with the console still connected, and was tested with a Forerunner 955. The line idles near 3.2 V and drops to 0 V when the reed closes. It uses no optocoupler.
 - Cadence reports from other projects conflict: a COROS watch doubles the cadence byte and ignores the pod's speed while cadence is 0; for Garmin, one project reports doubling and another's numbers rule it out. A Forerunner 955 takes speed from a pod that sends 0.
 - zwack (PC, Node.js) or the `rsc_server` emulator from thomas-god/treadmill can play the foot pod, so the watch can be tested before our firmware exists.
+- Calibrate against a measured distance, not the console: OpenTread's stock console overstates distance by about 14 %. If the stock sensor gives one pulse per roller revolution, near the Jogger's 1 km/h minimum the speed can refresh only about once a second. Debounce windows in use: 5 ms open before a pulse counts and 20 ms between pulses (OpenTread), or 80 % of the shortest possible lap (ESP32-treadmill-speed). Details in PRIOR-ART.md, section 7.
 
 ### 1. Safety
 - Unplug and wait several minutes before touching the motor controller area. Its DC bus capacitors hold mains-rectified voltage.
@@ -76,5 +77,5 @@ The stock console already shows speed, so a speed sensor exists. Preferred plan:
 3. Steps 5-6 and wiring.
 
 ## Future goals
-- Measured cadence in the RSC cadence field. Needs an accelerometer on the treadmill that picks up foot strikes (the NPE Runn derives cadence from a motion sensor). Until then the field holds what the step 7 test decides.
+- Measured cadence in the RSC cadence field. Needs an accelerometer on the treadmill that picks up foot strikes (the NPE Runn derives cadence from a motion sensor). Until then the field holds what the step 7 test decides. The only other prior art is one DIY post with an MPU6050 on the deck; the Runn's maker warns that a cushioned deck, which the Jogger has, weakens the signal (PRIOR-ART.md, section 7).
 - Add an FTMS treadmill service next to RSC, as the NPE Runn does (lefty01/ESP32_TTGO_FTMS, eborchardt/bleFTMS cover that side), then speed control from Zwift over the FTMS control point. Garmin does not use FTMS treadmill data. Stretch goal.
