@@ -13,7 +13,7 @@ The stock console already shows speed, so a speed sensor exists. Preferred plan:
 ### 0. Desk research
 - Read JOGGER.pdf: parts list and exploded view. Look for a speed sensor entry (reed / hall / "czujnik") and the console-to-controller cable (wire count).
 - The Zipro Dream uses a `PCB-ZYXK9-xxx` motor controller; note the Jogger's board markings for comparison with repair threads.
-- Pick an existing RSC implementation to adapt (TreadLink's `ble_rsc_server`, mobilars/RSC). Do not write the service from scratch.
+- Pick an existing RSC implementation to adapt; the candidates are compared in [PRIOR-ART.md](PRIOR-ART.md), section 6. Do not write the service from scratch.
 
 ### Findings from the manual (JOGGER.pdf)
 - The manual does not describe the motor control wiring. The parts list has a control board (part 34), motor (36) and a lower cable (61), no speed sensor entry.
@@ -21,6 +21,12 @@ The stock console already shows speed, so a speed sensor exists. Preferred plan:
 - Specs: 1-16 km/h, no incline, speed buttons on the console and both handrails.
 - The drawings (packaging, folding, belt lubrication) show no sensor or wiring. The English troubleshooting adds a separate "motor cable", so expect at least three cable groups: motor, speed sensor, console-to-controller.
 - The Polish section mentions Bluetooth with the FitShow app. This unit has no Bluetooth module, so that is not usable as is. On another FitShow treadmill the module talked to the treadmill board over UART at 4800 baud (see RESEARCH.md). Worth a glance at the console PCB for an unpopulated BT module: its pads would be a second possible speed source.
+
+### Findings from prior art (PRIOR-ART.md)
+- RSC Feature belongs in the table. Every build with a report of a working Garmin pairing has it; the two builds without it are the ones where the watch shows 0.0. mobilars/RSC is one of them, so it is not a base to adapt.
+- OpenTread taps the stock reed line directly, with the console still connected, and was tested with a Forerunner 955. The line idles near 3.2 V and drops to 0 V when the reed closes. It uses no optocoupler.
+- Cadence reports from other projects conflict: a COROS watch doubles the cadence byte and ignores the pod's speed while cadence is 0; for Garmin, one project reports doubling and another's numbers rule it out. A Forerunner 955 takes speed from a pod that sends 0.
+- zwack (PC, Node.js) or the `rsc_server` emulator from thomas-god/treadmill can play the foot pod, so the watch can be tested before our firmware exists.
 
 ### 1. Safety
 - Unplug and wait several minutes before touching the motor controller area. Its DC bus capacitors hold mains-rectified voltage.
@@ -51,10 +57,11 @@ The stock console already shows speed, so a speed sensor exists. Preferred plan:
 - Cross-check against the step 4 table and the console display.
 
 ### 7. BLE bring-up (bench, in parallel with steps 2-6)
-- Flash the RSC sketch on the C3. Verify with nRF Connect: Running Speed and Cadence service; RSC Measurement carries speed in m/s (1/256 resolution) and a cadence byte.
+- Flash the RSC sketch on the C3. Verify with nRF Connect: Running Speed and Cadence service with RSC Measurement (notify) and RSC Feature (read); the measurement carries speed in m/s (1/256 resolution) and a cadence byte.
+- Advertise appearance 0x0440 (Generic Running Walking Sensor). One project reports Garmin stopped discovering its sensor with it set and three report pairings with it set or absent, so drop it if the watch does not list the sensor.
 - Pair with the Garmin and with Zwift before wiring anything into the treadmill, so BLE and wiring problems stay separate.
 - On the Garmin, set the sensor's Speed and Distance to Indoor and check that pace follows the speed being sent.
-- Send cadence 0, then 255, and note whether the watch still shows its own cadence. This decides what the firmware puts in the cadence byte.
+- Send cadence 0, 85 and 170, and note what the watch shows for cadence and whether pace still follows. The values tell apart a watch that doubles the byte from one that shows it as sent, and 0 shows whether speed survives without cadence. This decides what the firmware puts in the cadence byte.
 
 ## Deliverables of the investigation
 - Wire table: color, function, voltage, signal type.
