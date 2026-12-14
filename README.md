@@ -1,6 +1,6 @@
 # bieznia
 
-Turning a Zipro Jogger treadmill into a smart treadmill: BLE FTMS speed (and later cadence) for Garmin watches and Zwift.
+Turning a Zipro Jogger treadmill into a smart treadmill: BLE RSC (foot pod) speed (and later cadence) for Garmin watches and Zwift.
 
 Hardware on hand: ESP32-C3 mini, optocouplers, Saleae-compatible logic analyzer, multimeter, soldering station, hot glue.
 
