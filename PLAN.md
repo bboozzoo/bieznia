@@ -21,6 +21,7 @@ The stock console already shows speed, so a speed sensor exists. Preferred plan:
 - Specs: 1-16 km/h, no incline, speed buttons on the console and both handrails.
 - The drawings (packaging, folding, belt lubrication) show no sensor or wiring. The English troubleshooting adds a separate "motor cable", so expect at least three cable groups: motor, speed sensor, console-to-controller.
 - The Polish section mentions Bluetooth with the FitShow app. This unit has no Bluetooth module, so that is not usable as is. On another FitShow treadmill the module talked to the treadmill board over UART at 4800 baud (see RESEARCH.md). Worth a glance at the console PCB for an unpopulated BT module: its pads would be a second possible speed source.
+- The manual of the Tekno, another Zipro treadmill, lists a speed sensor (part 60, "Sensor 400") and a magnetic ring (part 61) ([TEKNO.pdf](http://www.zipro.pl/cms/manuals/TEKNO.pdf)). The Jogger manual lists neither. If the Jogger shares the design, its sensor reads a magnetic ring on a roller, which gives step 2 something to look for.
 
 ### Findings from prior art (PRIOR-ART.md)
 - RSC Feature belongs in the table. Every build with a report of a working Garmin pairing has it; the two builds without it are the ones where the watch shows 0.0. mobilars/RSC is one of them, so it is not a base to adapt.

@@ -85,3 +85,38 @@ These take speed from a treadmill that already reports it. That is not our speed
 - Arduino with NimBLE-Arduino: TreadPod's firmware (MIT). OpenTread's `hw_ble_rsc.cpp` is the shortest table with a Garmin test behind it, but it is GPL-3.0 and can serve as a reference only.
 - mobilars/RSC and FootpodMimic, the candidates named in the plan, are a poor base: no RSC Feature, the Bluedroid `BLEDevice` library, no licence.
 - OpenRUNN is MIT and runs on the ESP32-C3, but uses the Bluedroid `BLEDevice` library, sends neither Sensor Location nor Device Information, and gets the distance unit wrong.
+
+## 7. Sensors the projects used
+
+Read in each project's README, hardware notes or source on 2026-12-14. The outcome lines are the authors' reports.
+
+### Hall sensors
+
+- mobilars/RSC: a hall board it calls "TW-492", powered from the ESP32's 3.3 V, output on pin 26, rising-edge interrupt. Its [video](https://www.youtube.com/watch?v=-dS94BYqaKo) shows a small three-pin board on a red PCB held against the front roller, where the treadmill's own magnet passes. "TW-492" matches no chip or module name that could be found, so the sensor itself is unknown. The author reports it working on Zwift and Kinomap.
+- [Antanaitis' build](https://antanaitis.lt/2022/08/28/introducing-bluetooth-for-your-treadmill-with-an-esp32-board) (not otherwise in this list; it runs the "Add Bluetooth to Treadmill" sketch): a bare A3144 hall switch, glued next to the treadmill's stock sensor so both see the same magnet. The author reports it working on Zwift after much adjustment of the position; a reader's copy never produced a reading. The A3144 is specified for 4.5 V to 24 V ([datasheet](https://www.allegromicro.com/-/media/files/datasheets/a3141-2-3-4-datasheet.pdf)), so it needs a 5 V supply. Its open-collector output is safe for a 3.3 V input when pulled up to 3.3 V.
+- ESP32-Treadmill-IDF-PlatformIO names no part: "hall sensor or optical sensor".
+
+No other project in the list used a hall sensor.
+
+### Optical sensors
+
+- OpenRUNN, ESP32-treadmill-speed and esp-treadmill-sensor all use a TCRT5000 module: an infrared LED and a phototransistor that face the belt, with an LM393 comparator and a trimmer that sets the switching point. It comes as the three-pin KY-033 (GND, V+, S) and as a four-pin board with an added analog output. All three feed it from 3.3 V. OpenRUNN and esp-treadmill-sensor enable the ESP32's internal pull-up and trigger on the falling edge. A light mark on the dark belt (tape or chalk) gives one pulse per belt loop.
+- Mounting distance: 2 mm to 10 mm above the belt (ESP32-treadmill-speed) or 1 cm to 2 cm (esp-treadmill-sensor). The sensor chip itself has its peak response at 2.5 mm and a useful range of 0.2 mm to 15 mm ([datasheet](https://www.vishay.com/docs/83760/tcrt5000.pdf)).
+- The output polarity differs between boards. The KY-033 is usually LOW over a light surface ([ArduinoModules](https://arduinomodules.info/ky-033-line-tracking-sensor-module)), which is what ESP32-treadmill-speed saw.
+- lefty01/ESP32_TTGO_FTMS (an FTMS project) offers two "IR obstacle avoidance sensor" modules about 100 mm apart with marks on the belt, as an alternative to its reed switch.
+- FootpodMimic began with an "LM393 speed sensor" clamped to the treadmill and gave it up as unsustainable.
+- BLE-Arduino names an FC-03, a slotted optocoupler (ITR9608) with an LM393 comparator, or an LED and a photoresistor.
+- NPE Runn (commercial) is also optical; see RESEARCH.md.
+
+### Reed switches and taps
+
+- FootpodMimic: a reed switch bought on eBay, held against the existing flywheel magnet. It needed debouncing.
+- "Add Bluetooth to Treadmill": the "Universal 2Pin Treadmill Speed Sensor" from AliExpress ([item 4000023371194](https://de.aliexpress.com/item/4000023371194.html)), a replacement treadmill reed switch. One wire to ground, the other to pin 26 with the internal pull-up, falling-edge interrupt.
+- lefty01/ESP32_TTGO_FTMS: the same reed switch mounted next to the stock reed contact, with an external pull-up. On a treadmill with an MC2100ELS-18w motor controller it also reads the controller's 5 V tach wire through a 5 V to 3.3 V level shifter.
+- OpenTread taps the stock reed sensor (section 5).
+
+### What this says for us
+
+- The treadmill's own magnet is the route with the most working reports: a reed or hall switch beside it, or a tap on the stock sensor. FootpodMimic dropped its optical sensor for it.
+- The TCRT5000 route needs no magnet, and with two sensors no belt length, but none of the three optical builds reports a test with real belt data and a watch. ESP32-treadmill-speed states that its belt sensor is untested.
+- Another Zipro treadmill, the Tekno, lists a speed sensor (part 60, "Sensor 400") and a magnetic ring (part 61) in its [manual](http://www.zipro.pl/cms/manuals/TEKNO.pdf). The Jogger manual lists neither. If the Jogger shares the design, its sensor reads a magnetic ring on a roller.
