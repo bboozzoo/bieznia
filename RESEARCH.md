@@ -32,7 +32,7 @@ From the Running Speed and Cadence Service 1.0.1 ([spec](https://www.bluetooth.c
 ## 4. Cadence: the watch follows the foot pod
 
 - Reported by users: a paired foot pod takes precedence over the watch's own sensor for cadence. ([Garmin forum](https://forums.garmin.com/apps-software/mobile-apps-web/f/garmin-connect-web/407682/rdp-not-counting-steps-nor-disatnce-if-hands-at-rest/1917304)) The QZ user in section 6 lost the watch's cadence reading once a bridge was connected.
-- Garmin does not document what the watch shows when the pod sends 0. Bench test: send 0, then 255.
+- Garmin does not document what the watch shows when the pod sends 0. Bench test: send 0, then 255. Other projects' reports on this are collected in [PRIOR-ART.md](PRIOR-ART.md), section 5; they suggest sending 0, 85 and 170 instead.
 - RunBridge and TreadLink avoid the question by sending a cadence estimated from belt speed.
 
 ## 5. Existing bridges to learn from
@@ -41,6 +41,7 @@ From the Running Speed and Cadence Service 1.0.1 ([spec](https://www.bluetooth.c
 - [RunBridge](https://runbridge.dev): a closed-firmware nRF52840 adapter that does the same. Its [compatibility list](https://runbridge.dev/compatibility) separates treadmills it tested from ones customers reported.
 - [QZ (qdomyos-zwift)](https://github.com/cagnulein/qdomyos-zwift): open source (GPL-3.0) app that bridges many proprietary and FTMS machines to Zwift and other apps.
 - NPE Runn: an add-on optical belt speed sensor. It broadcasts both RSC and FTMS over Bluetooth ([the5krunner](https://the5krunner.com/2020/02/03/npe-runn-review-zwift-garmin/)) and derives cadence from a motion sensor ([DC Rainmaker review](https://www.dcrainmaker.com/2020/01/treadmill-sensor-everything.html)).
+- A longer list of RSC implementations, with their GATT tables and cadence handling, is in [PRIOR-ART.md](PRIOR-ART.md).
 
 ## 6. Domyos treadmills (Decathlon)
 
