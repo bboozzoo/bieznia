@@ -4,7 +4,7 @@
 
 Read belt speed from the treadmill and expose it over Bluetooth LE as a Running Speed and Cadence sensor (RSC), the profile a Garmin watch knows as a foot pod, so a Garmin watch or Zwift can pair with it. Read-only speed for v1.
 
-A Garmin watch pairs an RSC sensor natively and ignores the speed of an FTMS treadmill; Zwift accepts both. Findings and sources are in [RESEARCH.md](RESEARCH.md). Existing projects cover the BLE side (TreadLink's RSC server, mobilars/RSC); the ESP32-C3 (BLE 5) is enough. The unknowns are on the treadmill side, so the investigation comes first.
+A Garmin watch pairs an RSC sensor natively and ignores the speed of an FTMS treadmill; Zwift accepts both. Findings and sources are in [RESEARCH.md](RESEARCH.md). Existing projects cover the BLE side (compared in [PRIOR-ART.md](PRIOR-ART.md)); the ESP32-C3 (BLE 5) is enough. The unknowns are on the treadmill side, so the investigation comes first.
 
 The stock console already shows speed, so a speed sensor exists. Preferred plan: tap that signal through an optocoupler into the ESP32. Fallback: add a hall sensor and magnet on the front roller.
 
@@ -45,18 +45,18 @@ The stock console already shows speed, so a speed sensor exists. Preferred plan:
 - Check whether sensor ground is the console ground. This decides optocoupler placement (series or parallel).
 
 ### 4. Capture the signal (logic analyzer)
-- Belt off, turn the belt by hand: one clean pulse per magnet pass. Count magnets per roller revolution.
+- Belt off, turn the belt by hand: one clean pulse per magnet pass. Count magnets per roller revolution. If the roller carries a magnetic ring, count the pulses per revolution instead.
 - Run at several speed settings, record frequency at each. Build the table: displayed speed -> Hz.
 - If the console-to-controller line carries data, capture it too. Decoding it is optional, only if the sensor tap is unusable.
 
 ### 5. Decide the speed source
 - Tap stock sensor (preferred): optocoupler into an ESP32 GPIO interrupt. Stock console keeps working.
-- Own sensor (fallback): hall sensor plus magnet on the front roller.
+- Own sensor (fallback): hall sensor plus magnet on the front roller. A reed switch beside the magnet gives the same pulse and needs no supply; it is what most of the projects in PRIOR-ART.md used. The common A3144 hall switch needs a 5 V supply.
 
 ### 6. Compute speed
 - Distance per pulse = front roller circumference / pulses per roller revolution.
 - Speed = distance per pulse / time between pulses, smoothed over a window. Report 0 when pulses stop (timeout).
-- Cross-check against the step 4 table and the console display.
+- Cross-check against the step 4 table. The console display is a rough guide only: one project's console overstated distance by 14 %.
 
 ### 7. BLE bring-up (bench, in parallel with steps 2-6)
 - Flash the RSC sketch on the C3. Verify with nRF Connect: Running Speed and Cadence service with RSC Measurement (notify) and RSC Feature (read); the measurement carries speed in m/s (1/256 resolution) and a cadence byte.

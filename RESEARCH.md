@@ -32,16 +32,17 @@ From the Running Speed and Cadence Service 1.0.1 ([spec](https://www.bluetooth.c
 ## 4. Cadence: the watch follows the foot pod
 
 - Reported by users: a paired foot pod takes precedence over the watch's own sensor for cadence. ([Garmin forum](https://forums.garmin.com/apps-software/mobile-apps-web/f/garmin-connect-web/407682/rdp-not-counting-steps-nor-disatnce-if-hands-at-rest/1917304)) The QZ user in section 6 lost the watch's cadence reading once a bridge was connected.
-- Garmin does not document what the watch shows when the pod sends 0. Bench test: send 0, then 255. Other projects' reports on this are collected in [PRIOR-ART.md](PRIOR-ART.md), section 5; they suggest sending 0, 85 and 170 instead.
+- Garmin does not document what the watch shows when the pod sends 0, and other projects' reports conflict ([PRIOR-ART.md](PRIOR-ART.md), section 5). The plan's step 7 test, which sends 0, 85 and 170, settles it.
 - RunBridge and TreadLink avoid the question by sending a cadence estimated from belt speed.
+- Measured cadence needs a sensor that feels foot strikes. The NPE Runn uses accelerometers that pick up footstep vibration through the treadmill deck. Its maker warns that a cushioned deck softens the vibration and that cadence may be unreliable for walking ([NPE FAQ](https://support.npe.fit/hc/en-us/articles/360037484811-Runn-FAQs)). No open project has this working with a repository behind it ([PRIOR-ART.md](PRIOR-ART.md), section 7).
 
 ## 5. Existing bridges to learn from
 
 - [TreadLink](https://github.com/nathanmarlor/treadlink): open source (MIT), ESP32-S3, NimBLE. It connects to an FTMS treadmill and advertises as an RSC foot pod. Its `ble_rsc_server` is the half we need. It has a simulated-data mode for testing a watch without a treadmill.
 - [RunBridge](https://runbridge.dev): a closed-firmware nRF52840 adapter that does the same. Its [compatibility list](https://runbridge.dev/compatibility) separates treadmills it tested from ones customers reported.
 - [QZ (qdomyos-zwift)](https://github.com/cagnulein/qdomyos-zwift): open source (GPL-3.0) app that bridges many proprietary and FTMS machines to Zwift and other apps.
-- NPE Runn: an add-on optical belt speed sensor. It broadcasts both RSC and FTMS over Bluetooth ([the5krunner](https://the5krunner.com/2020/02/03/npe-runn-review-zwift-garmin/)) and derives cadence from a motion sensor ([DC Rainmaker review](https://www.dcrainmaker.com/2020/01/treadmill-sensor-everything.html)).
-- A longer list of RSC implementations, with their GATT tables and cadence handling, is in [PRIOR-ART.md](PRIOR-ART.md).
+- NPE Runn: an add-on optical belt speed sensor. It broadcasts both RSC and FTMS over Bluetooth ([the5krunner](https://the5krunner.com/2020/02/03/npe-runn-review-zwift-garmin/)) and measures cadence from footstep vibration through the deck, with accelerometers ([DC Rainmaker review](https://www.dcrainmaker.com/2020/01/treadmill-sensor-everything.html)).
+- A longer list of RSC implementations, with their GATT tables, cadence handling and speed sensors, is in [PRIOR-ART.md](PRIOR-ART.md).
 
 ## 6. Domyos treadmills (Decathlon)
 

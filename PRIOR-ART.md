@@ -1,6 +1,6 @@
 # Prior art: projects that implement RSC
 
-Desk research from 2026-12-14. The open projects found that broadcast the Running Speed and Cadence service (RSC), and what each puts on the wire. Found by GitHub repository search (name, description and readme) and web search; small projects may be missing. Details come from each project's source or README. Nothing here has been tried on our hardware or our watch, and a project's own "works with Garmin" is its author's report.
+Desk research from 2026-12-14. The open projects found that broadcast the Running Speed and Cadence service (RSC), what each puts on the wire, and which speed sensors they used. Found by GitHub repository search (name, description and readme) and web search; small projects may be missing. Details come from each project's source or README. Nothing here has been tried on our hardware or our watch, and a project's own "works with Garmin" is its author's report.
 
 ## 1. Treadmill speed to RSC with the project's own sensor
 
@@ -116,6 +116,23 @@ No other project in the list used a hall sensor.
 - "Add Bluetooth to Treadmill": the "Universal 2Pin Treadmill Speed Sensor" from AliExpress ([item 4000023371194](https://de.aliexpress.com/item/4000023371194.html)), a replacement treadmill reed switch. One wire to ground, the other to pin 26 with the internal pull-up, falling-edge interrupt.
 - lefty01/ESP32_TTGO_FTMS: the same reed switch mounted next to the stock reed contact, with an external pull-up. On a treadmill with an MC2100ELS-18w motor controller it also reads the controller's 5 V tach wire through a 5 V to 3.3 V level shifter.
 - OpenTread taps the stock reed sensor (section 5).
+
+### Reed switch and hall sensor compared
+
+A reed switch is a switch operated by a magnet: a glass tube holding two metal blades that touch when a magnet comes near and spring apart when it leaves. It has two wires, needs no power and has no polarity. In a treadmill a magnet on a roller passes it once per revolution, and each pass is one pulse ([SparkFun guide](https://learn.sparkfun.com/tutorials/reed-switch-hookup-guide)).
+
+| | Reed switch | Hall switch (A3144) |
+|---|---|---|
+| Wires | 2 | 3: supply, ground, output |
+| Supply | None | 4.5 V to 24 V, so 5 V |
+| Output | A contact that closes | Open collector, pulled low by the sensor |
+| Magnet | Either pole | South pole facing the marked side |
+| Wear and bounce | Mechanical; the contacts bounce for a millisecond or two | Solid state; no bounce |
+| Handling | The glass tube breaks if the leads are bent close to it | Robust |
+
+Wiring a reed switch to the ESP32 takes two connections: one wire to ground and the other to a GPIO with the internal pull-up enabled. The pin reads high and goes low while the magnet is near. A hall switch runs from 5 V with its output pulled up to 3.3 V, unless it is a type rated for 3.3 V.
+
+Which one a treadmill has can be told with a multimeter: two wires and a resistance that changes when a magnet passes by hand means a reed switch; three wires and a supply voltage mean a hall sensor.
 
 ### Quirks the projects ran into
 
