@@ -53,18 +53,43 @@ Options, cheapest first:
 
 Never mount the sensor on anything that rotates; deck, rail or fixed frame only.
 
-## 4. On the suggested wiring
+## 4. The Jogger's console arms (JOGGER.pdf)
+
+The Jogger's console is not bolted to a solid upright: it rides on two folding columns, and the vibration question has to include them.
+
+From the assembly diagram (JOGGER.pdf page 2) and the parts list (EN section, p. 16):
+
+- Main frame (1); treadmill column left/right (2 L/R); panel frame (3) carries the console housing (upper panel cover 12, lower 13), the shelf (4) and the handrail holders (14/15) with the handrail pulse sensors (32/33).
+- Each column meets the main frame at a folding hinge, clamped by a hand knob: column knob (22), qty 2, with screw M8×25 (47), flat washer Φ10.5×Φ20×2.0 (60) and washer (55). The folding instructions (p. 6) confirm: "Unscrew both column folding knobs ... to loosen the hinge. Fold the columns flat along the running belt."
+- The columns are slim tubes with the console mass on top, and the deck rests on the main frame through shock absorbers (27 ×4, 28 ×2).
+
+What this geometry suggests:
+
+- The console end of each arm is a cantilever: slim tube + friction-clamped hinge + top mass is a classic resonant system. Foot impacts excite the main frame directly - the deck-to-frame path runs through the shock absorbers, so the frame vibration bypasses the deck cushioning that weakens the Runn's cadence signal. A cantilever can amplify motion near its own resonance, which is why the console visibly shakes while running. Expect the horizontal/rocking components to be amplified most.
+- This is a hypothesis, not a measurement: the arms could equally show mostly their own ringing, loosely coupled to the step rate. The test in section 6 decides.
+- If the signal at the console is good, the whole 1.5 m problem disappears: sensor and ESP32 live in the console housing with centimetres of I2C, and the speed-signal tap is local too - the console end of the bottom wire (61) is where OpenTread-style tapping starts.
+- Caveats: a loose knob turns the joint into a rattle (the manual says to re-check bolt tightness monthly); hands on the handrails inject noise; the columns fold flat along the belt, so a console-mounted device must tolerate folding - the stock bottom wire already passes through the hinge and survives it, which is a proven route for our wires too.
+
+Mounting-point comparison, given the drawings:
+
+| Point | Coupling to foot strikes | Wiring | Risks |
+|---|---|---|---|
+| Console housing (12/13, on the panel frame 3) | Through two clamped cantilever arms, possibly amplified | All local: ESP32 + sensor + tap in one box | Resonance/ringing, handrail noise, folding, loose knobs |
+| Deck front edge, near the motor hood | Direct, through the cushioned deck; stiffer near the front (NPE FAQ) | I2C well under 0.5 m if ESP32 sits in the hood | Signal softened by cushioning; hole or clip through the hood lip |
+| Deck mid / side rail | Direct, but softest part of the deck | Needs the hood run or a long bus | Weakest signal per the Runn experience |
+
+## 5. On the suggested wiring
 
 The suggestion (MPU6050 or LIS3DH, SDA GPIO5, SCL GPIO6, rigid on deck, short I2C wires, ESP32 near the sensor, tap the console cable low) is consistent with all of the above:
 
 - GPIO5/GPIO6 on the ESP32-C3 are fine I2C pins. The strapping pins to leave alone at boot are GPIO2, GPIO8 and GPIO9. Set the pins explicitly with `Wire.begin(SDA, SCL)` rather than trusting the variant's defaults.
-- "ESP32 near the sensor" is the right call, and it points at the motor hood, not the console: from the hood both the deck (short I2C) and the low end of the console cable (the tap) are within reach. The console location is the one that creates the 1.5 m bus problem.
+- "ESP32 near the sensor" is the right call. Section 4 gives two places that satisfy it: the motor hood (short I2C to the deck plus a local console-tap end) and, if the arms carry the signal well, the console housing itself, where nothing is more than centimetres away. The console location is the one that removes the bus question entirely.
 - MPU6050 as the first part is defensible purely on price (~10 zł and every library exists), but with the last-time-ship date passed the GY-521 stream is clones of varying quality. If buying one part, the LSM6DS3 board at a similar price is newer, quieter, faster, has SPI, and has an embedded pedometer/FSM to experiment with.
 
-## 5. What this says for us
+## 6. What this says for us
 
 - The signal is real: a commercial product (Runn) and an academic system (VibRun) both derive cadence from deck/side vibration. The Jogger's cushioned deck is the known risk; the front of the deck near the motor housing is where NPE says the signal is best.
+- The Jogger's console arms (section 4) add a second candidate the prior art does not cover: the two hand-knob-clamped columns may deliver an amplified signal at the console, and a console mount needs no long bus at all.
 - Buy one cheap module to test the signal before committing: an LSM6DS3 board (preferred) or a GY-521 MPU6050 (cheapest). Bench test: tape it to the front of the deck, log samples over serial while walking and running, and check that foot strikes stand out above the belt/motor background.
-- Decide the mounting point with the data, not in advance: try the deck edge near the hood and the side rail, compare peak visibility.
-- Put the ESP32 in the motor hood if the isolation check on the console tap passes; that solves the bus length and matches the sensor's best position in one move.
+- Compare at least two mounts with the same sensor in one session: front deck edge and console housing (section 4 table). The winner decides where the ESP32 lives.
 - Keep SPI as the fallback if I2C misbehaves, and the tap-interrupt line as a possible simplification. Both need LSM6DS3/LIS3DH/ADXL345, not the MPU6050.

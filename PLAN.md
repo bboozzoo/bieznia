@@ -77,5 +77,5 @@ The stock console already shows speed, so a speed sensor exists. Preferred plan:
 3. Steps 5-6 and wiring.
 
 ## Future goals
-- Measured cadence in the RSC cadence field. Needs an accelerometer on the treadmill that picks up foot strikes (the NPE Runn derives cadence from a motion sensor). Until then the field holds what the step 7 test decides. The only other prior art is one DIY post with an MPU6050 on the deck; the Runn's maker warns that a cushioned deck, which the Jogger has, weakens the signal (PRIOR-ART.md, section 7).
+- Measured cadence in the RSC cadence field. Needs an accelerometer on the treadmill that picks up foot strikes (the NPE Runn derives cadence from a motion sensor); the options and wiring are researched in [ACCELEROMETER.md](ACCELEROMETER.md), including the console-on-folding-columns geometry found in JOGGER.pdf. Until then the field holds what the step 7 test decides. The only other prior art is one DIY post with an MPU6050 on the deck; the Runn's maker warns that a cushioned deck, which the Jogger has, weakens the signal (PRIOR-ART.md, section 7).
 - Add an FTMS treadmill service next to RSC, as the NPE Runn does (lefty01/ESP32_TTGO_FTMS, eborchardt/bleFTMS cover that side), then speed control from Zwift over the FTMS control point. Garmin does not use FTMS treadmill data. Stretch goal.
